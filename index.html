@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Cutie Hubbyy 💕</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    height: 100vh;
+    overflow: hidden;
+    font-family: "Comic Sans MS", cursive;
+    background: radial-gradient(circle at top, #ff9ecf, #ff6f91, #ffb6c1);
+  }
+
+  #gameCanvas {
+    display: block;
+    margin: 0 auto;
+    background: transparent;
+  }
+
+  #message, #startScreen {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(255,255,255,0.9);
+    padding: 40px 60px;
+    border-radius: 25px;
+    text-align: center;
+    box-shadow: 0 0 30px rgba(255, 100, 150, 0.8);
+  }
+
+  #message { display: none; }
+
+  button {
+    background: #ff6fa9;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    font-size: 1.2em;
+    border-radius: 15px;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+
+  button:hover {
+    background: #ff4d94;
+  }
+
+  #message h1 {
+    font-size: 2em;
+    color: #ff4d94;
+    margin-bottom: 10px;
+  }
+
+  #message p {
+    font-size: 1.3em;
+    color: #333;
+  }
+
+  .floating {
+    position: absolute;
+    font-size: 20px;
+    opacity: 0.7;
+    animation: float 8s linear infinite;
+    color: #fff;
+  }
+
+  @keyframes float {
+    from { transform: translateY(100vh) scale(0.5); opacity: 0.7; }
+    to { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="400" height="600"></canvas>
+
+<!-- 🎵 Background music -->
+<audio id="bgMusic" loop>
+  <source src="music.mp3" type="audio/mpeg">
+  Your browser does not support the audio tag.
+</audio>
+
+<div id="startScreen">
+  <h1>💗 Catch My Love 💗</h1>
+  <p>Move with ⬅️ ➡️ and catch hearts! Avoid the exes 👻💔</p>
+  <button id="startBtn">Start Game 🎶</button>
+</div>
+
+<div id="message">
+  <h1>Hi Cutie Hubbyy 💕</h1>
+  <p>Sorry I’m dumb 😭 I made a dumb game to wish you<br><strong>HAPPY BIRTHDAYYY!</strong><br><br>P.S. I LUB U 💖</p>
+</div>
+
+<script>
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const startBtn = document.getElementById("startBtn");
+  const startScreen = document.getElementById("startScreen");
+  const bgMusic = document.getElementById("bgMusic");
+
+  const chibi = new Image();
+  chibi.src = "Chibi.png"; // your chibi basket image
+
+  let player = { x: 160, y: 500, width: 120, height: 120, speed: 7 }; // 🩷 increased size
+  let hearts = [];
+  let obstacles = [];
+  let score = 0;
+  let keys = {};
+  let gameStarted = false;
+  let animationId;
+
+  const badWords = ["Mouzmi", "Zainab😒", "Maheen👀", "Zoya", "Noor👻", "Elmirah 💅"];
+
+  document.addEventListener("keydown", e => keys[e.key] = true);
+  document.addEventListener("keyup", e => keys[e.key] = false);
+
+  // Floating emojis
+  const emojis = ["💖", "💞", "💕", "💓", "💘", "💗", "❤️", "LOVE"];
+  for (let i = 0; i < 20; i++) {
+    const el = document.createElement("div");
+    el.className = "floating";
+    el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    el.style.left = Math.random() * 100 + "vw";
+    el.style.animationDelay = Math.random() * 8 + "s";
+    document.body.appendChild(el);
+  }
+
+  function drawPlayer() {
+    ctx.drawImage(chibi, player.x, player.y, player.width, player.height);
+    ctx.font = "bold 22px Comic Sans MS";
+    ctx.fillStyle = "#ff007f";
+    ctx.textAlign = "center";
+    ctx.fillText("Fifu 💋", player.x + player.width / 2, player.y - 10); // floating name above chibi
+  }
+
+  function drawHeart(x, y, size) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x - size / 2, y - size / 2, x - size, y + size / 3, x, y + size);
+    ctx.bezierCurveTo(x + size, y + size / 3, x + size / 2, y - size / 2, x, y);
+    const gradient = ctx.createLinearGradient(x, y, x, y + size);
+    gradient.addColorStop(0, "#ff99cc");
+    gradient.addColorStop(1, "#ff0066");
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    ctx.closePath();
+  }
+
+  function drawHearts() {
+    for (let h of hearts) {
+      drawHeart(h.x, h.y, 20); // slightly bigger hearts 💗
+      h.y += 2;
+    }
+  }
+
+  function drawObstacles() {
+    ctx.font = "18px Comic Sans MS";
+    ctx.fillStyle = "#fff";
+    for (let o of obstacles) {
+      ctx.fillText(o.word, o.x, o.y);
+      o.y += 2.3;
+    }
+  }
+
+  function spawnHeart() {
+    if (Math.random() < 0.05) {
+      hearts.push({ x: Math.random() * 370 + 10, y: -10 });
+    }
+  }
+
+  function spawnObstacle() {
+    if (Math.random() < 0.03) {
+      obstacles.push({ 
+        x: Math.random() * 350 + 20, 
+        y: -20, 
+        word: badWords[Math.floor(Math.random() * badWords.length)]
+      });
+    }
+  }
+
+  function checkCatch() {
+    // Hearts
+    hearts = hearts.filter(h => {
+      if (
+        h.y + 15 > player.y &&
+        h.y < player.y + player.height &&
+        h.x > player.x &&
+        h.x < player.x + player.width
+      ) {
+        score++;
+        if (score >= 26) endGame();
+        return false;
+      }
+      return h.y < canvas.height;
+    });
+
+    // Obstacles
+    obstacles = obstacles.filter(o => {
+      if (
+        o.y + 15 > player.y &&
+        o.y < player.y + player.height &&
+        o.x > player.x &&
+        o.x < player.x + player.width
+      ) {
+        score = Math.max(0, score - 1);
+        return false;
+      }
+      return o.y < canvas.height;
+    });
+  }
+
+  function drawScore() {
+    ctx.fillStyle = "#fff";
+    ctx.font = "22px Comic Sans MS";
+    ctx.fillText("💗 Score: " + score, 20, 30);
+  }
+
+  function endGame() {
+    document.getElementById("message").style.display = "block";
+    cancelAnimationFrame(animationId);
+    bgMusic.pause();
+  }
+
+  function gameLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    if (keys["ArrowLeft"]) player.x -= player.speed;
+    if (keys["ArrowRight"]) player.x += player.speed;
+    player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+
+    drawPlayer();
+    spawnHeart();
+    spawnObstacle();
+    drawHearts();
+    drawObstacles();
+    checkCatch();
+    drawScore();
+
+    animationId = requestAnimationFrame(gameLoop);
+  }
+
+  startBtn.addEventListener("click", () => {
+    startScreen.style.display = "none";
+    bgMusic.play(); // 🎵 Start the music
+    gameStarted = true;
+    chibi.onload = () => gameLoop();
+    if (chibi.complete) gameLoop();
+  });
+</script>
+</body>
+</html>
